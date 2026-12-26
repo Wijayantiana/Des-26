@@ -18,12 +18,13 @@ button:disabled{opacity:.4}
 <h1>Seamless pattern</h1>
 <label>Pilih file SVG motif (boleh pilih banyak)<br><input id="files" type="file" accept=".svg,image/svg+xml" multiple></label>
 <label>Ukuran motif<br><input id="size" type="range" min="40" max="85" value="70"></label>
+<label><input id="usebg" type="checkbox" checked> Pakai warna latar <input id="color" type="color" value="#fdf6e9"></label>
 <button id="make" disabled>Acak pattern</button>
 <button id="save" disabled>Unduh SVG</button>
 <p id="msg">Pilih motif dulu.</p>
 <div id="view"></div>
 <script>
-const NS = "http://www.w3.org/2000/svg", T = 2000;
+const NS = "http://www.w3.org/2000/svg", T = 4000;
 const $ = id => document.getElementById(id);
 let motifs = [], result = "", url = "", uid = 0;
 
@@ -67,6 +68,15 @@ function make() {
   root.setAttribute("width", T);
   root.setAttribute("height", T);
   root.setAttribute("viewBox", `0 0 ${T} ${T}`);
+  const add = (parent, tag, attrs) => {
+    const el = document.createElementNS(NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    return parent.appendChild(el);
+  };
+  // potong semua isi tepat di tepi tile
+  add(add(add(root, "defs", {}), "clipPath", {id: "tile"}), "rect", {width: T, height: T});
+  const art = add(root, "g", {"clip-path": "url(#tile)"});
+  if ($("usebg").checked) add(art, "rect", {width: T, height: T, fill: $("color").value});
   picks.forEach((m, i) => {
     const x = (i % N) * cell + (cell - S) / 2 + (Math.random() * 4 - 2) * jitter;
     const y = Math.floor(i / N) * cell + (cell - S) / 2 + (Math.random() * 4 - 2) * jitter;
@@ -77,7 +87,7 @@ function make() {
       c.setAttribute("y", y + dy);
       c.setAttribute("width", S);
       c.setAttribute("height", S);
-      root.appendChild(document.importNode(c, true));
+      art.appendChild(document.importNode(c, true));
     }
   });
   result = new XMLSerializer().serializeToString(root);
@@ -88,7 +98,7 @@ function make() {
 }
 
 $("make").onclick = make;
-$("size").onchange = () => motifs.length && make();
+$("usebg").onchange = $("color").onchange = $("size").onchange = () => motifs.length && make();
 $("save").onclick = () => {
   const a = document.createElement("a");
   a.href = url;
